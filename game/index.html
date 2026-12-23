@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Sunset Cove Karts</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: #12303e; overflow: hidden;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  #stage { position: relative; width: min(100vw, 166.67vh); aspect-ratio: 1280 / 768;
+    margin: 0 auto; top: 50%; transform: translateY(-50%); }
+  canvas { display: block; width: 100%; height: 100%; border-radius: 6px;
+    box-shadow: 0 18px 60px rgba(0,0,0,0.55); }
+  .hidden { display: none !important; }
+
+  /* Language + sound pills, styled as little painted wooden signs. */
+  #langbar { position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 6px; z-index: 5; }
+  #langbar button, #mute-btn {
+    font: 600 13.5px system-ui, sans-serif; color: #f6ead2; cursor: pointer;
+    background: linear-gradient(180deg, rgba(24,58,70,0.92), rgba(16,42,52,0.92));
+    border: 2px solid rgba(242,193,78,0.65); border-radius: 999px; padding: 5px 13px; }
+  #langbar button.active { background: linear-gradient(180deg, #a03a4e, #7c2d3e); color: #ffe9b8; }
+  #langbar button:hover, #mute-btn:hover { border-color: #f2c14e; }
+
+
+  /* Title and results: a painted festival sign over the live grid. */
+  .sign { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -52%);
+    width: min(640px, 88%); text-align: center; z-index: 6; padding: 34px 44px 30px;
+    color: #f6ead2; border-radius: 20px;
+    background: linear-gradient(180deg, rgba(20,52,64,0.94), rgba(13,36,46,0.96));
+    border: 3px solid #f2c14e;
+    box-shadow: 0 24px 70px rgba(0,0,0,0.6), inset 0 0 0 2px rgba(124,45,62,0.85); }
+  .sign h1 { font-family: Georgia, "Times New Roman", serif; font-size: clamp(30px, 5.2vw, 52px);
+    letter-spacing: 1.5px; color: #ffe9b8; text-shadow: 0 3px 0 #7c2d3e, 0 6px 18px rgba(0,0,0,0.5); }
+  .sign .sub { margin: 12px 0 4px; font-size: clamp(14px, 1.9vw, 18px); line-height: 1.45; }
+  .sign .how { margin-top: 8px; font-size: clamp(12.5px, 1.7vw, 15.5px); color: rgba(246,234,210,0.82); line-height: 1.5; }
+  .big-btn { margin-top: 22px; cursor: pointer; border: none; border-radius: 999px;
+    font: 800 clamp(17px, 2.4vw, 23px) system-ui, sans-serif; letter-spacing: 1px;
+    color: #4a2408; padding: 14px 46px;
+    background: linear-gradient(180deg, #ffd94d, #f2a93c);
+    box-shadow: 0 6px 0 #b96f16, 0 14px 30px rgba(0,0,0,0.45); }
+  .big-btn:hover { filter: brightness(1.06); }
+  .big-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #b96f16; }
+  .checker { height: 14px; margin: 18px auto 0; width: 72%; border-radius: 3px;
+    background: repeating-conic-gradient(#20242c 0% 25%, #f4f1e6 0% 50%) 0 0 / 28px 28px; }
+
+  #results { width: min(520px, 90%); }
+  #results h2 { font-family: Georgia, serif; font-size: clamp(24px, 4vw, 36px); color: #ffe9b8;
+    text-shadow: 0 3px 0 #7c2d3e; }
+  #results-headline { margin-top: 6px; font-size: clamp(16px, 2.4vw, 21px); font-weight: 700; color: #ffd94d; }
+  #results-list { list-style: none; margin: 16px auto 4px; width: min(380px, 92%); text-align: left; }
+  #results-list li { display: flex; align-items: center; gap: 10px; padding: 5px 12px;
+    border-radius: 9px; font-size: 16.5px; font-weight: 600; }
+  #results-list li.you { background: rgba(242,193,78,0.22); color: #ffe9b8; }
+  #results-list .dot { width: 15px; height: 15px; border-radius: 50%; flex: none;
+    border: 2px solid rgba(255,255,255,0.75); }
+  #results-list .rtime { margin-left: auto; font-variant-numeric: tabular-nums; opacity: 0.85; }
+  #results-meta { margin-top: 10px; font-size: 14.5px; color: rgba(246,234,210,0.85); }
+
+  /* Touch controls. */
+  #touch { display: none; }
+  #touch.show { display: block; }
+  .tbtn { position: absolute; z-index: 7; width: 74px; height: 74px; border-radius: 50%;
+    border: 2.5px solid rgba(242,193,78,0.8); color: #ffe9b8; cursor: pointer;
+    background: rgba(16,42,52,0.55); font: 800 15px system-ui, sans-serif;
+    touch-action: none; user-select: none; -webkit-user-select: none; }
+  .tbtn:active { background: rgba(124,45,62,0.75); }
+  #touch-left { left: 18px; bottom: 158px; }
+  #touch-right { left: 106px; bottom: 158px; }
+  #touch-gas { right: 18px; bottom: 238px; background: rgba(64,120,60,0.55); }
+  #touch-brake { right: 106px; bottom: 158px; background: rgba(150,60,45,0.55); }
+  #touch-drift { right: 18px; bottom: 158px; }
+  #touch-item { left: 18px; bottom: 246px; background: rgba(160,110,30,0.6); }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="game" width="1280" height="768"></canvas>
+
+  <div id="langbar"></div>
+  <button id="mute-btn" type="button">Sound: ON</button>
+
+  <section id="title" class="sign">
+    <h1 id="game-title">SUNSET COVE KARTS</h1>
+    <p class="sub" id="game-subtitle"></p>
+    <button id="start-btn" class="big-btn" type="button">START RACE</button>
+    <p class="how" id="howto"></p>
+    <p class="how" id="howto2"></p>
+    <div class="checker"></div>
+  </section>
+
+  <section id="results" class="sign hidden">
+    <h2 id="results-title">Race results</h2>
+    <p id="results-headline"></p>
+    <ol id="results-list"></ol>
+    <p id="results-meta"></p>
+    <button id="again-btn" class="big-btn" type="button">RACE AGAIN</button>
+  </section>
+
+  <div id="touch">
+    <button class="tbtn" id="touch-left" type="button">&#9664;</button>
+    <button class="tbtn" id="touch-right" type="button">&#9654;</button>
+    <button class="tbtn" id="touch-item" type="button">ITEM</button>
+    <button class="tbtn" id="touch-gas" type="button">GAS</button>
+    <button class="tbtn" id="touch-brake" type="button">BRK</button>
+    <button class="tbtn" id="touch-drift" type="button">DRIFT</button>
+  </div>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
