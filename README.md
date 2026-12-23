@@ -1,3 +1,7 @@
+[![make.fun](https://make.fun/badge/best-kart-racer-game-20261222-1600.svg)](https://make.fun/bounty/best-kart-racer-game-20261222-1600)
+[![make.fun](https://make.fun/badge/best-kart-racer-game-20261222-1600/bluesgarmin-commits/sunset-cove-karts/rank.svg)](https://make.fun/bounty/best-kart-racer-game-20261222-1600)
+[![make.fun](https://make.fun/badge/best-kart-racer-game-20261222-1600/bluesgarmin-commits/sunset-cove-karts/reward.svg)](https://make.fun/bounty/best-kart-racer-game-20261222-1600)
+
 # Sunset Cove Karts
 
 A three-lap kart racer around a sunset island circuit, built for the
